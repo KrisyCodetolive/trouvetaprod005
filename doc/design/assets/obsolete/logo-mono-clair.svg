@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" role="img" aria-label="TrouveTaprod">
+  <title>TrouveTaprod : logo une couleur, pour fond clair ou impression (provisoire)</title>
+  <g fill="none" stroke="#190b2e" stroke-width="4" stroke-linecap="round">
+    <rect x="2" y="2" width="124" height="124" rx="29"/>
+    <path d="M18 100 A46 46 0 0 1 110 100"/>
+  </g>
+  <circle cx="64" cy="44" r="9" fill="#190b2e"/>
+  <text x="152" y="80" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="52" letter-spacing="-1.5" fill="#190b2e">
+    <tspan font-weight="600">Trouve</tspan><tspan font-weight="400">Taprod</tspan>
+  </text>
+</svg>

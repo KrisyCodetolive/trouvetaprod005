@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feed de l'arrangeur · Mes prods / Pour toi · TrouveTaprod</title>
+<meta name="theme-color" content="#0B0614">
+<link rel="icon" href="{{FAVICON}}">
+<style>
+{{CSS}}
+.bk1{background:radial-gradient(130% 65% at 15% 100%,rgb(214 190 248/.95) 0%,rgb(139 74 227/.55) 35%,transparent 70%),radial-gradient(90% 60% at 95% 80%,rgb(139 74 227/.85) 0%,transparent 65%),radial-gradient(100% 70% at 50% 55%,rgb(74 29 120/.75) 0%,transparent 72%),linear-gradient(180deg,#000 0%,#0b0614 30%,#190b2e 100%)}
+.bk2{background:radial-gradient(120% 60% at 85% 100%,rgb(196 164 244/.9) 0%,rgb(139 74 227/.5) 40%,transparent 70%),radial-gradient(90% 65% at 5% 75%,rgb(109 50 192/.8) 0%,transparent 65%),linear-gradient(200deg,#000 0%,#0b0614 35%,#1f1236 100%)}
+.bk3{background:radial-gradient(75% 50% at 50% 92%,rgb(232 214 255/.95) 0%,rgb(139 74 227/.7) 38%,transparent 75%),radial-gradient(110% 65% at 50% 60%,rgb(74 29 120/.7) 0%,transparent 72%),linear-gradient(180deg,#000 0%,#0b0614 45%,#190b2e 100%)}
+.feedtop{background:linear-gradient(to bottom,rgb(0 0 0/.45),transparent);height:76px;align-items:flex-start}
+.feedtop .tab{margin-top:0}
+.offline-banner{position:absolute;left:0;right:0;top:60px;z-index:12;border-radius:0}
+.view[hidden]{display:none}
+.hint-bar{position:absolute;left:12px;right:84px;top:100px;z-index:5;font-size:12px;color:rgb(255 255 255/.75)}
+.feedload{position:absolute;inset:0;z-index:9;display:none;padding:96px 20px;background:var(--night-950);align-content:start;gap:14px}
+.phone[data-load=oui] .feedload{display:grid}
+.empty .btn{margin-top:6px}
+.phone[data-mine=vide] .feedprog{display:none}
+.phone[data-mine=vide] .mine-full{display:none}
+.phone[data-mine=plein] .mine-empty{display:none}
+.fsec .note-s{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:rgb(255 255 255/.85)}
+</style>
+</head>
+<body>
+{{ICONS}}
+{{NAV}}
+<div class="stage">
+<main class="phone" aria-label="Feed de l'arrangeur" data-mine="plein" data-offline="non" data-load="non">
+  <div class="feedtop">
+    <button class="tab" role="tab" id="tab-mine" aria-selected="false" aria-controls="v-mine" type="button">Mes prods</button>
+    <button class="tab" role="tab" id="tab-all" aria-selected="true" aria-controls="v-all" type="button">Pour toi</button>
+    <a class="search" href="#" aria-label="Rechercher">{{ic:search:l:26}}</a>
+  </div>
+  <div class="offline-banner" role="status">{{ic:wifioff:l:18}}Hors connexion. Les extraits déjà chargés restent disponibles.</div>
+
+  <!-- POUR TOI : mêmes prods que l'artiste -->
+  <div class="feedlist view" id="v-all" role="tabpanel" aria-labelledby="tab-all">
+    <section class="fsec fx-grain bk2" aria-label="Prod de @mariejazz">
+      <button class="playov" type="button" aria-label="Écouter"><span>{{ic:play:b:44}}</span></button>
+      <div class="scrim"></div>
+      <div class="acts"><span class="av" aria-hidden="true">M</span>
+        <button type="button" aria-label="J'aime" aria-pressed="false">{{ic:heart:b:34}}<span>128</span></button>
+        <button type="button" aria-label="Sauvegarder" aria-pressed="false">{{ic:bookmark:b:34}}<span>41</span></button>
+        <button type="button" aria-label="Partager">{{ic:send:b:34}}<span>Partager</span></button>
+        <span class="disc" aria-hidden="true"><i></i></span></div>
+      <div class="meta"><p class="who">@mariejazz</p><p class="ttl">Soleil d'Abobo</p><p class="tags">#coupedecale #energique #abidjan</p><button class="cta-offers" type="button">Voir les offres</button></div>
+    </section>
+    <section class="fsec fx-grain bk3" aria-label="Prod de @dbeats">
+      <button class="playov" type="button" aria-label="Écouter"><span>{{ic:play:b:44}}</span></button>
+      <div class="scrim"></div>
+      <div class="acts"><span class="av" aria-hidden="true">D</span>
+        <button type="button" aria-label="J'aime" aria-pressed="false">{{ic:heart:b:34}}<span>96</span></button>
+        <button type="button" aria-label="Sauvegarder" aria-pressed="false">{{ic:bookmark:b:34}}<span>30</span></button>
+        <button type="button" aria-label="Partager">{{ic:send:b:34}}<span>Partager</span></button>
+        <span class="disc" aria-hidden="true"><i></i></span></div>
+      <div class="meta"><p class="who">@dbeats</p><p class="ttl">Cocody de nuit</p><p class="tags">#afrobeats #chill #abidjan</p><button class="cta-offers" type="button">Voir les offres</button></div>
+    </section>
+  </div>
+
+  <!-- MES PRODS -->
+  <div class="feedlist view" id="v-mine" role="tabpanel" aria-labelledby="tab-mine" hidden>
+    <div class="mine-full" style="height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;position:absolute;inset:0">
+      <section class="fsec fx-grain bk1" id="p1" aria-label="Ta prod : Nuit d'Abidjan, en ligne">
+        <span class="status ok"><i class="dot"></i>En ligne</span>
+        <button class="playov" type="button" aria-label="Écouter"><span>{{ic:play:b:44}}</span></button>
+        <div class="scrim"></div>
+        <div class="acts"><span class="av" aria-hidden="true">K</span>
+          <button type="button" aria-label="J'aime" aria-pressed="false">{{ic:heart:b:34}}<span>24</span></button>
+          <button type="button" aria-label="Sauvegarder" aria-pressed="false">{{ic:bookmark:b:34}}<span>9</span></button>
+          <button type="button" aria-label="Partager">{{ic:send:b:34}}<span>Partager</span></button>
+          <span class="disc" aria-hidden="true"><i></i></span></div>
+        <div class="meta"><p class="who">@kevinbeats</p><p class="ttl">Nuit d'Abidjan</p><p class="tags">#zouglou #festif #abidjan</p><button class="cta-offers" type="button" data-open="sh-offers">Mes offres</button></div>
+      </section>
+      <section class="fsec fx-grain bk2" id="p2" aria-label="Ta prod : Maquis à minuit, masquée">
+        <span class="status hid">{{ic:eyeoff:l:16}}Masquée</span>
+        <button class="playov" type="button" aria-label="Écouter"><span>{{ic:play:b:44}}</span></button>
+        <div class="scrim"></div>
+        <div class="acts"><span class="av" aria-hidden="true">K</span>
+          <button type="button" aria-label="J'aime" aria-pressed="false">{{ic:heart:b:34}}<span>18</span></button>
+          <button type="button" aria-label="Sauvegarder" aria-pressed="false">{{ic:bookmark:b:34}}<span>7</span></button>
+          <button type="button" aria-label="Partager">{{ic:send:b:34}}<span>Partager</span></button>
+          <span class="disc" aria-hidden="true"><i></i></span></div>
+        <div class="meta"><p class="who">@kevinbeats</p><p class="ttl">Maquis à minuit</p><p class="tags">#coupedecale #energique #abidjan</p><p class="note">Seul toi la vois. Les artistes ne la trouvent pas.</p><button class="cta-offers" type="button" data-open="sh-offers">Mes offres</button></div>
+      </section>
+      <section class="fsec fx-grain bk3" id="p3" aria-label="Ta prod : Terrain vague, vendue en exclusivité">
+        <span class="status sold">{{ic:tag:l:16}}Vendue en exclusivité</span>
+        <button class="playov" type="button" aria-label="Écouter"><span>{{ic:play:b:44}}</span></button>
+        <div class="scrim"></div>
+        <div class="acts"><span class="av" aria-hidden="true">K</span>
+          <button type="button" aria-label="J'aime" aria-pressed="false">{{ic:heart:b:34}}<span>20</span></button>
+          <button type="button" aria-label="Sauvegarder" aria-pressed="false">{{ic:bookmark:b:34}}<span>5</span></button>
+          <button type="button" aria-label="Partager">{{ic:send:b:34}}<span>Partager</span></button>
+          <span class="disc" aria-hidden="true" style="animation-play-state:paused"><i></i></span></div>
+        <div class="meta"><p class="who">@kevinbeats</p><p class="ttl">Terrain vague</p><p class="tags">#rapivoire #sombre #abidjan</p><p class="note">Retirée de la vente : un artiste a l'exclusivité.</p><button class="cta-offers" type="button" data-open="sh-offers">Mes offres</button></div>
+      </section>
+    </div>
+    <div class="empty mine-empty" style="position:absolute;inset:0">
+      <span style="color:var(--lilac-300)">{{ic:note:b:48}}</span>
+      <h2>Tu n'as pas encore de prod.</h2>
+      <p>Publie la première !</p>
+      <a class="btn btn-primary btn-lg" href="studio.html">Ajouter une prod</a>
+    </div>
+  </div>
+
+  <div class="feedload" aria-hidden="true"><div class="skel" style="height:22px;width:50%"></div><div class="skel" style="height:300px"></div><div class="skel" style="height:18px;width:70%"></div><div class="skel" style="height:44px;width:40%"></div></div>
+  <div class="feedprog" aria-hidden="true"><i></i></div>
+
+  <nav class="bnav" aria-label="Navigation principale">
+    <a href="feed.html" aria-current="page">{{ic:home:b:24}}Accueil</a>
+    <a href="#">{{ic:message:l:24}}Demandes</a>
+    <a class="center" href="studio.html" aria-label="Ajouter une prod"><span class="plus" aria-hidden="true"><span class="l"></span><span class="r"></span><span class="m">{{ic:plus:b:22}}</span></span></a>
+    <a href="profil.html?tab=chiffres">{{ic:chart:l:24}}Chiffres</a>
+    <a href="profil.html">{{ic:user:l:24}}Profil</a>
+  </nav>
+
+  <!-- Mes offres -->
+  <div class="sheet-wrap" id="sh-offers" role="dialog" aria-modal="true" aria-labelledby="of-t">
+    <div class="veil" data-close></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div class="spread" style="align-items:flex-start;margin-bottom:12px"><div><h2 id="of-t" style="margin:0">Mes offres</h2><p class="sub" style="margin:2px 0 0">Nuit d'Abidjan · par @kevinbeats</p></div><button class="iconbtn" data-close type="button" aria-label="Fermer" style="background:rgb(255 255 255/.1)">{{ic:close:l:20}}</button></div>
+      <div class="stack">
+        <div class="card spread"><div><span class="badge b-maq">Maquette</span><p class="hint" style="margin-top:6px">MP3 avec ta signature audio</p></div><b style="font-size:17px">Gratuit</b></div>
+        <div class="card spread" style="border-color:var(--lilac-300)"><div><span class="badge b-std">Standard</span><p class="hint" style="margin-top:6px">Tu reçois 4&nbsp;750 FCFA par vente</p></div><b style="font-size:17px;color:var(--lilac-300)">5&nbsp;000 FCFA</b></div>
+      </div>
+      <p class="hint" style="margin-top:14px">Les artistes voient cette fiche avec le bouton « Acheter ». Pour changer un prix, écris à l'équipe.</p>
+    </div>
+  </div>
+</main>
+<aside class="side" aria-label="États de la maquette">
+  <h2>Mes prods</h2>
+  <div class="grp">
+    <button class="tg" data-set="mine=plein" aria-pressed="true">Avec des prods</button>
+    <button class="tg" data-set="mine=vide" aria-pressed="false">Vide</button>
+  </div>
+  <h2>Réseau</h2>
+  <div class="grp">
+    <button class="tg" data-toggle="offline" aria-pressed="false">Hors-ligne</button>
+    <button class="tg" data-toggle="load" aria-pressed="false">Chargement</button>
+  </div>
+  <p>Glisse vers le haut dans « Mes prods » : trois statuts, <b>En ligne</b>, <b>Masquée</b>, <b>Vendue en exclusivité</b>. Le bouton « + » de la barre du bas ouvre le Studio.</p>
+  <p>Même feed que l'artiste : seuls changent l'onglet de gauche, le bouton « Mes offres » et le « + ».</p>
+  <p><a href="feed.html?tab=mine">Ouvrir sur Mes prods</a> · <a href="feed.html?tab=mine&mine=vide">Mes prods vide</a></p>
+</aside>
+</div>
+<script>{{JS}}</script>
+<script>
+(function(){
+  const tl=[document.getElementById('tab-mine'),document.getElementById('tab-all')];
+  const tabs=tl, panels={'tab-mine':document.getElementById('v-mine'),'tab-all':document.getElementById('v-all')};
+  function sel(t){tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;panels[x.id].hidden=!on;});}
+  tabs.forEach(t=>{t.addEventListener('click',()=>sel(t));t.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const o=tabs[t===tabs[0]?1:0];o.focus();sel(o);}});});
+  const q=new URLSearchParams(location.search);
+  if(q.get('tab')==='mine'){sel(tabs[0]);}
+  if(q.get('mine')==='vide'){document.querySelector('[data-set="mine=vide"]').click();}
+  if(location.hash){const el=document.querySelector(location.hash); if(el&&el.closest('#v-mine')){sel(tabs[0]);setTimeout(()=>el.scrollIntoView(),30);}}
+  document.querySelectorAll('.acts button[aria-pressed]').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);const n=b.querySelector('span');n.textContent=+n.textContent+(on?1:-1);}));
+  document.querySelectorAll('.playov').forEach(b=>b.addEventListener('click',()=>{const s=b.firstElementChild;s.style.visibility=s.style.visibility==='hidden'?'visible':'hidden';}));
+})();
+</script>
+</body>
+</html>

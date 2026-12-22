@@ -1,0 +1,102 @@
+import express from "express";
+import { rateLimit } from "express-rate-limit";
+import session from "cookie-session";
+import { DatabaseSync } from "node:sqlite";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { sendTemplate } from "./src/lib/mail.ts";
+import { adminPage, loginPage } from "./views.mjs";
+
+const password = process.env.BACKOFFICE_PASSWORD;
+if (!password?.trim()) throw new Error("BACKOFFICE_PASSWORD requis");
+const smtp = Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
+const db = new DatabaseSync(process.env.DATA_DIR + "/waitlist.sqlite");
+db.exec(`CREATE TABLE IF NOT EXISTS reservations (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+  consent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, sent_at TEXT, failed INTEGER NOT NULL DEFAULT 0
+)`);
+const app = express();
+app.disable("x-powered-by");
+app.set("trust proxy", Number(process.env.PROXY_HOPS || 0));
+app.use((_req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("X-Frame-Options", "DENY");
+  next();
+});
+app.get("/health", (_req, res) => res.json(db.prepare("SELECT 1 AS ok").get()));
+app.get(["/", "/arrangeur"], (_req, res) => res.sendFile("public/index.html", { root: process.cwd() }));
+app.use(express.static("public", { index: false }));
+app.use(express.json({ limit: "8kb" }), express.urlencoded({ extended: false, limit: "8kb" }));
+
+async function welcome(row) {
+  if (!smtp) return;
+  try {
+    await sendTemplate("bienvenue", row.email, row.name);
+    db.prepare("UPDATE reservations SET sent_at=CURRENT_TIMESTAMP, failed=0 WHERE id=?").run(row.id);
+  } catch {
+    db.prepare("UPDATE reservations SET failed=1 WHERE id=?").run(row.id);
+    console.error("Échec SMTP pour la réservation", row.id);
+  }
+}
+
+const limiter = limit => rateLimit({
+  windowMs: 15 * 60 * 1000, limit, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Trop de tentatives. Réessaie dans 15 minutes." },
+});
+app.post("/api/reservations", limiter(30), (req, res) => {
+  const { name, email, consent, website } = req.body ?? {};
+  const ok = { ok: "Ta place est réservée ! On te préviendra par e-mail dès l’ouverture." };
+  if (website) return res.json(ok);
+  const display = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+  const address = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (display.length < 2 || display.length > 60 || address.length > 254 ||
+      !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/i.test(address) || consent !== "on") {
+    return res.status(400).json({ error: "Vérifie ton nom, ton e-mail et la case de consentement." });
+  }
+  const row = db.prepare("INSERT INTO reservations(name,email) VALUES (?,?) ON CONFLICT(email) DO NOTHING RETURNING *").get(display, address);
+  res.json(ok);
+  if (row) void welcome(row);
+});
+
+// Les sessions expirent aussi au redémarrage. Aucun second secret à configurer.
+const duration = 12 * 3600 * 1000;
+app.use("/backoffice", session({
+  name: "ttp_admin", keys: [randomBytes(32).toString("hex")], maxAge: duration,
+  httpOnly: true, sameSite: "strict", path: "/backoffice",
+}), (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  if (req.method === "POST" && req.get("sec-fetch-site") === "cross-site") return res.sendStatus(403);
+  next();
+});
+app.post("/backoffice/login", limiter(10), (req, res) => {
+  const input = Buffer.from(String(req.body?.password ?? ""));
+  const expected = Buffer.from(password);
+  if (input.length !== expected.length || !timingSafeEqual(input, expected)) {
+    return res.status(401).send(loginPage(true));
+  }
+  req.session.expires = Date.now() + duration;
+  res.redirect(303, "/backoffice");
+});
+app.use("/backoffice", (req, res, next) => {
+  if (req.session.expires > Date.now()) return next();
+  if (req.method === "GET" && req.path === "/") return res.send(loginPage(false));
+  res.sendStatus(401);
+});
+app.post("/backoffice/logout", (req, res) => {
+  req.session = null;
+  res.redirect(303, "/backoffice");
+});
+const rows = () => db.prepare("SELECT * FROM reservations ORDER BY id DESC").all();
+app.get("/backoffice", (_req, res) => res.send(adminPage(rows(), smtp)));
+app.post("/backoffice/resend/:id", async (req, res) => {
+  const row = db.prepare("SELECT * FROM reservations WHERE id=?").get(req.params.id);
+  if (!row) return res.sendStatus(404);
+  await welcome(row);
+  res.redirect(303, "/backoffice");
+});
+app.get("/backoffice/export", (_req, res) => {
+  const cell = value => '"' + String(value ?? "").replace(/^[=+@-]/, "'$&").replaceAll('"', '""') + '"';
+  const data = rows().map(r => [r.name, r.email, r.consent_at, r.sent_at].map(cell).join(","));
+  res.attachment("liste-attente.csv").send("\uFEFFNom,Email,Inscription UTC,Bienvenue UTC\r\n" + data.join("\r\n"));
+});
+app.listen(Number(process.env.PORT || 3000), "0.0.0.0", () => console.log("Liste d’attente prête"));
