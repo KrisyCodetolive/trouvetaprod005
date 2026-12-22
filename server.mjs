@@ -1,15 +1,19 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import session from "cookie-session";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { sendTemplate } from "./src/lib/mail.ts";
 import { adminPage, loginPage } from "./views.mjs";
 
 const password = process.env.BACKOFFICE_PASSWORD;
-if (!password?.trim()) throw new Error("BACKOFFICE_PASSWORD requis");
+if (!password?.trim()) console.warn("Back-office fermé. Définir BACKOFFICE_PASSWORD pour l’activer.");
 const smtp = Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
-const db = new DatabaseSync(process.env.DATA_DIR + "/waitlist.sqlite");
+const directory = process.env.DATA_DIR || "./storage";
+mkdirSync(directory, { recursive: true });
+const db = new DatabaseSync(join(directory, "waitlist.sqlite"));
 db.exec(`CREATE TABLE IF NOT EXISTS reservations (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
   consent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, sent_at TEXT, failed INTEGER NOT NULL DEFAULT 0
@@ -22,9 +26,9 @@ app.use((_req, res, next) => {
   res.set("X-Frame-Options", "DENY");
   next();
 });
-app.get("/health", (_req, res) => res.json(db.prepare("SELECT 1 AS ok").get()));
-app.get(["/", "/arrangeur"], (_req, res) => res.sendFile("public/index.html", { root: process.cwd() }));
-app.use(express.static("public", { index: false }));
+app.get("/health", (_req, res) => res.json({ ...db.prepare("SELECT 1 AS ok").get(), service: "trouvetaprod-waitlist" }));
+app.get(["/", "/arrangeur"], (_req, res) => res.sendFile("public/index.html", { root: import.meta.dirname }));
+app.use(express.static(join(import.meta.dirname, "public"), { index: false }));
 app.use(express.json({ limit: "8kb" }), express.urlencoded({ extended: false, limit: "8kb" }));
 
 async function welcome(row) {
@@ -65,6 +69,7 @@ app.use("/backoffice", session({
 }), (req, res, next) => {
   res.set("Cache-Control", "no-store");
   res.set("X-Robots-Tag", "noindex, nofollow");
+  if (!password?.trim()) return res.status(503).send("Back-office désactivé.");
   if (req.method === "POST" && req.get("sec-fetch-site") === "cross-site") return res.sendStatus(403);
   next();
 });
@@ -99,4 +104,4 @@ app.get("/backoffice/export", (_req, res) => {
   const data = rows().map(r => [r.name, r.email, r.consent_at, r.sent_at].map(cell).join(","));
   res.attachment("liste-attente.csv").send("\uFEFFNom,Email,Inscription UTC,Bienvenue UTC\r\n" + data.join("\r\n"));
 });
-app.listen(Number(process.env.PORT || 3000), "0.0.0.0", () => console.log("Liste d’attente prête"));
+app.listen(Number(process.env.PORT || 80), "0.0.0.0", () => console.log("trouvetaprod-waitlist · SQLite prêt"));

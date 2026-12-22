@@ -13,7 +13,7 @@ function fill(html: string, vars: Record<string, string>) {
   return html.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? esc(vars[k]) : ""));
 }
 
-export type Template = "bienvenue" | "invitation";
+export type Template = "bienvenue";
 
 /** Lit le fichier HTML éditable, remplace les variables ; le sujet est la balise <title>. */
 export async function renderEmail(template: Template, vars: Record<string, string>) {
@@ -53,7 +53,7 @@ export async function sendTemplate(template: Template, to: string, name: string,
     subject,
     html,
     text,
-    attachments: ["logo", "vinyle", ...(template === "invitation" ? ["arrow-right"] : [])].map((cid) => ({
+    attachments: ["logo", "vinyle"].map((cid) => ({
       filename: `${cid}.png`, path: path.join(DIR, `${cid}.png`), cid,
     })),
   });

@@ -1,128 +1,30 @@
-# TrouveTaprod
+# Déployer la liste d’attente
 
-**Le déploiement par défaut sert uniquement la [liste d’attente et son back-office](waitlist/README.md).** Un conteneur, un volume SQLite sur `/data`, un mot de passe administrateur et des paramètres SMTP pour les confirmations.
+Le site sert la landing sur `/` et `/arrangeur`. Le back-office privé est sur `/backoffice`. Il permet de consulter les coordonnées, de cliquer sur une adresse pour écrire à son propriétaire, de renvoyer le mail de bienvenue et d’exporter la liste en CSV.
 
-## Plateforme complète
+## Hébergeur Docker
 
-Le reste de ce guide concerne la plateforme Next.js. Elle utilise `Dockerfile.full` et `docker-compose.full.yml`.
+1. Utiliser la racine du dépôt pour le déploiement. Sélectionner `docker-compose.yml`, service `app`, port HTTP interne `80` et contrôle de santé `/health`. Si l’hébergeur demande un Dockerfile, choisir `Dockerfile` et monter un volume persistant sur `/data`.
+2. Pour activer le back-office, définir `BACKOFFICE_PASSWORD` dans les variables d’exécution. Générer un mot de passe unique avec `openssl rand -hex 24`.
+3. Pour les confirmations, renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` avec une adresse d’envoi validée. Utiliser `false` sur le port 587 avec STARTTLS et `true` sur le port 465 avec TLS direct.
+4. Activer HTTPS sur le domaine. Avec un seul proxy de confiance qui transmet les en-têtes du client et si le conteneur est accessible uniquement via ce proxy, régler `PROXY_HOPS=1`. Par défaut, les limites de requêtes utilisent l’adresse de la connexion directe. Derrière un proxy non déclaré, les visiteurs se partagent ce quota.
 
-Plateforme de découverte musicale et de mise en relation entre artistes, beatmakers et arrangeurs. Marché prioritaire : Côte d'Ivoire.
+## Lancement sur un serveur
 
-Les artistes écoutent des prods (instrumentales) dans un fil vertical façon TikTok, choisissent une offre et achètent. Ils peuvent aussi publier une **demande** (une idée fredonnée ou décrite) et recevoir des propositions d'arrangeurs. La plateforme prélève une commission de 5 %.
+Depuis la racine du projet, copier `.env.example` dans `.env.waitlist`, remplir les valeurs puis lancer la commande suivante.
 
-> État : **POC**. Le paiement est simulé (`PAYMENT_MODE=simulation`) et la liste d'attente est ouverte. Voir « Limites actuelles ».
-
-## Fonctionnalités
-
-- **Fil de prods** : lecture, j'aime, sauvegarde, partage, recherche.
-- **Offres** : Maquette (gratuite), Standard (5 000 FCFA), Exclusive (50 000 FCFA). L'exclusivité est garantie en base de données (index uniques et verrous `SELECT … FOR UPDATE`).
-- **Demandes** : l'artiste enregistre un message vocal, les arrangeurs répondent par des propositions.
-- **Espace arrangeur** : inscription, profil, publication de prods.
-- **Landing arrangeurs** (`/arrangeur`) : liste d'attente avec e-mail de bienvenue automatique.
-- **Back-office** (`/backoffice`) : liste des inscrits, invitations bêta par lien personnel, export CSV.
-- **Contrats PDF**, PWA installable, mode hors ligne minimal.
-
-## Technologies
-
-Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Better Auth (e-mail + mot de passe, Google), Drizzle ORM, PostgreSQL, Redis, Nodemailer (SMTP), ffmpeg, Docker.
-
-## Structure
-
-```
-src/app/        pages et routes (App Router)
-src/components/ composants d'interface
-src/lib/        logique métier : commandes, e-mails, liste d'attente, authentification…
-src/db/         schéma Drizzle
-drizzle/        migrations SQL générées
-emails/         modèles HTML des e-mails (modifiables)
-scripts/        migration, données d'exemple, création d'un administrateur
-public/         icônes, images, service worker
-doc/            documentation produit, design et technique
+```sh
+docker compose --env-file .env.waitlist up -d --build
 ```
 
-## Lancer en local
+Le proxy de l’hôte peut joindre `127.0.0.1:3100`. Le conteneur écoute sur le port 80. Pour publier également le port 80 sur l’hôte, définir `APP_PORT=80` uniquement si ce port est libre. La configuration du serveur utilise uniquement les variables indiquées pour la liste d’attente.
 
-Prérequis : Node 22, Docker, ffmpeg.
+## Hébergeur Node.js
 
-```bash
-npm install
-cp .env.example .env     # puis compléter (voir « Variables d'environnement »)
-docker compose -f docker-compose.dev.yml up -d     # PostgreSQL (5440), Redis (6390), Mailpit (1026 / 8026)
-npm run db:migrate
-npm run seed             # 3 prods d'exemple (facultatif)
-npm run dev              # http://localhost:3100
-```
+Utiliser Node.js 22.13 ou supérieur. Installer avec `npm ci --include=dev`, compiler avec `npm run build` puis lancer `npm start`. Définir `DATA_DIR` sur un dossier persistant accessible en écriture, par exemple `/data`. Par défaut, Node utilise `./storage` et le port 80. La route `/health` indique `trouvetaprod-waitlist`. Sans mot de passe, seul le back-office est désactivé.
 
-Pour le développement, ajoutez à `.env` :
-`DATABASE_URL=postgres://ttp:ttp_dev@127.0.0.1:5440/ttp`, `REDIS_URL=redis://127.0.0.1:6390`, `BETTER_AUTH_SECRET=<chaîne aléatoire>`, `BETTER_AUTH_URL=http://localhost:3100`, `STORAGE_DIR=./storage`, `PAYMENT_MODE=simulation`.
+## Données
 
-### Scripts
-
-| Commande | Rôle |
-|---|---|
-| `npm run dev` / `build` / `start` | développement, compilation, production |
-| `npm run typecheck` / `lint` | vérifications |
-| `npm run db:generate` | crée une migration après un changement de `src/db/schema.ts` |
-| `npm run db:migrate` | applique les migrations |
-| `npm run seed` | prods d'exemple |
-| `npm run admin -- email@exemple.com` | donne le rôle administrateur à un compte existant |
-
-## Variables d'environnement
-
-Le modèle est dans `.env.example`. Ne commitez jamais `.env` ni `.env.production`.
-
-| Variable | Rôle |
-|---|---|
-| `DATABASE_URL`, `REDIS_URL` | connexions base et cache |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | secret de session, adresse publique de l'appli |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | connexion Google (facultatif) |
-| `PAYMENT_MODE` | `simulation` tant qu'aucun prestataire de paiement n'est branché |
-| `STORAGE_DIR` | dossier des fichiers audio |
-| `APP_URL` | adresse publique, utilisée dans les liens d'invitation |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | envoi des e-mails |
-| `BACKOFFICE_PASSWORD` | mot de passe du back-office |
-
-### Connexion Google
-
-Console Google Cloud → écran de consentement OAuth → ID client OAuth (application Web). URI de redirection : `http://localhost:3100/api/auth/callback/google` et `https://votre-domaine.com/api/auth/callback/google`. Renseignez l'ID et le secret dans `.env`.
-
-## Liste d'attente et back-office
-
-- `/arrangeur` : « Réserver ma place » enregistre un nom et un e-mail puis envoie le mail de bienvenue.
-- `/backoffice` : connexion par mot de passe. Liste, recherche, filtres, export CSV, invitation à la bêta (lien personnel `/invitation/<jeton>`), renvoi du mail, suppression.
-- Dans **Liens de test**, saisis un prénom ou un pseudo, crée le lien et copie-le pour le partager. Aucun e-mail n’est envoyé. Le lien reste valable jusqu’à révocation. La première ouverture peut provenir d’un aperçu automatique. Révoquer un lien ne désactive pas un compte existant.
-- **Modifier les e-mails** : `emails/bienvenue.html` et `emails/invitation.html`. Variables `{{prenom}}`, `{{nom}}`, `{{lien}}`. Le sujet est la balise `<title>`. Le logo est joint automatiquement (`<img src="cid:logo">`). En production, reconstruire l'image après modification.
-- **En local**, les e-mails arrivent dans Mailpit : http://localhost:8026. Pour un vrai envoi, renseignez les variables `SMTP_*` (par exemple Brevo) et une adresse `MAIL_FROM` validée chez le fournisseur.
-
-## Variables de déploiement
-
-- Définis `APP_URL` avec l’origine publique du site, par exemple `https://app.example.org`, sans chemin. Cette valeur a priorité sur `BETTER_AUTH_URL`. Si tu renseignes les deux, utilise la même valeur.
-- Avec le Redis privé du fichier Compose, laisse `REDIS_URL`, `REDIS_USERNAME` et `REDIS_PASSWORD` non définies.
-- Avec un Redis externe, utilise son URL de connexion complète, en conservant le protocole fourni (`redis://` ou `rediss://`). Si le fournisseur présente les identifiants séparément, utilise l’URL sans identifiants et renseigne `REDIS_PASSWORD` et, si nécessaire, `REDIS_USERNAME`. Ces variables authentifient le client et ne configurent pas le serveur Redis.
-
-## Déploiement (VPS, Docker)
-
-Il faut un nom de domaine qui pointe vers le serveur : sans HTTPS, ni la connexion Google ni l'installation sur téléphone ne fonctionnent.
-
-```bash
-cp .env.example .env.production      # puis remplir
-docker compose -f docker-compose.full.yml --env-file .env.production up -d --build
-```
-
-- Si les ports 80 et 443 sont libres, ajoutez `-f docker-compose.caddy.yml` avant `up` : le certificat est obtenu automatiquement.
-- Sinon, faites pointer votre serveur web existant vers `127.0.0.1:3100` en transmettant l'en-tête `Host` et en acceptant des envois de 120 Mo (`client_max_body_size 120m;` avec nginx).
-- Premier administrateur :
-  `docker compose -f docker-compose.full.yml --env-file .env.production run --rm migrate npx tsx scripts/make-admin.ts votre@email.com`
-
-## Limites actuelles
-
-- **Paiement simulé** : n'importe quel acheteur peut « payer » sans argent. Ne pas ouvrir au public avec de vraies prods.
-- Pas de versement automatique de 95 % au beatmaker (dépend du prestataire de paiement).
-- Pas de sauvegarde automatique hors du serveur.
-- Pas de vérification d'e-mail ni de mot de passe oublié.
-- La liste d'attente n'est pas un verrou : les invitations ne bloquent pas la création de compte.
-- Mentions légales à compléter ; contrat et politique de confidentialité à faire relire par un juriste.
-
-## Documentation
-
-Tout est dans [`doc/`](doc/README.md) : périmètre du POC (`doc/product/mvp_v1.2.md`), décisions du Product Owner, parcours arrangeur, design system et logos, architecture technique (`doc/tech/adr-001-architecture-poc.md`).
+- Garder une seule instance et le même volume `inscriptions` à chaque déploiement. Sauvegarder régulièrement le fichier SQLite `/data/waitlist.sqlite` hors du serveur, conteneur arrêté. Ne pas supprimer le volume avec `docker compose down -v`.
+- La liste démarre vide. Les éventuelles inscriptions PostgreSQL de la plateforme restent séparées. Un redémarrage déconnecte les administrateurs.
+- Sans SMTP, le formulaire enregistre les demandes. Après configuration du SMTP, utiliser le back-office pour envoyer les messages en attente ou en échec. Les doublons ne déclenchent pas de nouvel envoi automatique.

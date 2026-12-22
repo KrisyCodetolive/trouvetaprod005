@@ -1,12 +1,11 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm, type FormState } from "./action-form";
 import { PosterArt } from "./poster-art";
 import { LandingSound } from "./landing-sound";
-import type { joinWaitlist } from "@/app/waitlist-actions";
-import { StatusIcon } from "@/components/status-icon";
-import { LOGO_DOT, LOGO_LETTERS, LOGO_SHADOW } from "@/components/logo-paths";
+import { StatusIcon } from "./status-icon";
+import { LOGO_DOT, LOGO_LETTERS, LOGO_SHADOW } from "./logo-paths";
 
 // Du sommet vers la base. Les coordonnées indiquent le centre horizontal,
 // le haut et la largeur de chaque portrait dans l’affiche.
@@ -101,12 +100,10 @@ const MAX_SPLASH = 6000; // on n'attend jamais plus, même si une image traîne
 
 /** Page d'accueil des arrangeurs : un seul écran, sans défilement, façon affiche. */
 type LandingProps = {
-  joinAction: typeof joinWaitlist;
-  loginLink?: React.ReactNode;
-  footerLink?: React.ReactNode;
+  joinAction: (state: FormState, form: FormData) => Promise<FormState>;
 };
 
-export function ArrangeurLanding({ joinAction, loginLink, footerLink }: LandingProps) {
+export function ArrangeurLanding({ joinAction }: LandingProps) {
   const soundButton = useRef<HTMLButtonElement>(null);
   const [audible, setAudible] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -170,7 +167,6 @@ export function ArrangeurLanding({ joinAction, loginLink, footerLink }: LandingP
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-c-empile.svg" alt="trouvetaprod" className="block h-14 w-auto md:h-[4.5rem]" />
         </span>
-        {loginLink}
       </header>
 
       <div className="arr-title relative z-10 text-center">
@@ -222,7 +218,6 @@ export function ArrangeurLanding({ joinAction, loginLink, footerLink }: LandingP
           className="arr-reserve squircle mx-auto flex h-12 items-center justify-center bg-lilac-300 text-[16px] font-extrabold text-night-950 transition-transform active:scale-[0.98] md:h-14 md:text-lg">
           Réserver ma place
         </button>
-        {footerLink}
       </footer>
 
       {join && <JoinSheet joinAction={joinAction} onClose={() => setJoin(false)} />}
@@ -233,7 +228,7 @@ export function ArrangeurLanding({ joinAction, loginLink, footerLink }: LandingP
 }
 
 /** Fenêtre d'inscription à la liste d'attente (nom + e-mail). */
-function JoinSheet({ onClose, joinAction }: { onClose: () => void; joinAction: typeof joinWaitlist }) {
+function JoinSheet({ onClose, joinAction }: { onClose: () => void; joinAction: LandingProps["joinAction"] }) {
   const [done, setDone] = useState<string | null>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();

@@ -6,22 +6,22 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     expose:
-      - "3000"
+      - "80"
     ports:
-      - "127.0.0.1:${APP_PORT:-3100}:3000"
+      - "127.0.0.1:${APP_PORT:-3100}:80"
     volumes:
       - inscriptions:/data
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:80/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 5s
     environment:
       NODE_ENV: production
-      PORT: "3000"
+      PORT: "80"
       DATA_DIR: /data
-      BACKOFFICE_PASSWORD: ${BACKOFFICE_PASSWORD:?Mot de passe du back-office requis}
+      BACKOFFICE_PASSWORD: ${BACKOFFICE_PASSWORD:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

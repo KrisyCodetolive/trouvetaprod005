@@ -1,8 +1,8 @@
 "use client";
 
 import { startTransition, useActionState } from "react";
-import type { FormState } from "@/app/actions";
-import { Button } from "@/components/ui/button";
+export type FormState = { error?: string; ok?: string };
+
 
 type Props = {
   action: (state: FormState, form: FormData) => Promise<FormState>;
@@ -26,9 +26,9 @@ export function ActionForm({ action, submit, children, className = "space-y-4" }
       {children}
       {state.error && <p role="alert" className="rounded-md bg-destructive/15 p-3 text-sm text-red-300">{state.error}</p>}
       {state.ok && <p role="status" className="rounded-md bg-emerald-500/15 p-3 text-sm text-emerald-300">{state.ok}</p>}
-      <Button type="submit" className="h-11 w-full" disabled={pending}>
+      <button type="submit" className="h-11 w-full rounded-xl bg-lilac-300 font-bold text-night-950 disabled:opacity-60" disabled={pending}>
         {pending ? "Patientez…" : submit}
-      </Button>
+      </button>
     </form>
   );
 }
