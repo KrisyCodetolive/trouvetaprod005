@@ -4,7 +4,14 @@ import nodemailer from "nodemailer";
 
 const DIR = path.join(process.cwd(), "emails");
 
-export const mailConfigured = () => Boolean(process.env.SMTP_HOST);
+const gmailUser = process.env.GMAIL_USER?.trim();
+const gmailPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+const gmail = Boolean(gmailUser || gmailPassword);
+const sender = gmail ? { name: "TrouveTaprod", address: gmailUser ?? "" } : process.env.MAIL_FROM;
+
+export const mailConfigured = () => gmail
+  ? Boolean(gmailUser && gmailPassword)
+  : Boolean(process.env.SMTP_HOST && sender);
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -33,10 +40,10 @@ export async function renderEmail(template: Template, vars: Record<string, strin
 let transport: ReturnType<typeof nodemailer.createTransport> | undefined;
 function getTransport() {
   return (transport ??= nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT ?? 587),
-    secure: process.env.SMTP_SECURE === "true", // true = port 465
-    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+    host: gmail ? "smtp.gmail.com" : process.env.SMTP_HOST,
+    port: gmail ? 465 : Number(process.env.SMTP_PORT ?? 587),
+    secure: gmail || process.env.SMTP_SECURE === "true", // true = port 465
+    auth: gmail ? { user: gmailUser, pass: gmailPassword } : process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
     connectionTimeout: 10_000,
     socketTimeout: 15_000,
   }));
@@ -44,11 +51,11 @@ function getTransport() {
 
 /** Envoie un mail. Lève une erreur claire si le SMTP n'est pas configuré ou refuse. */
 export async function sendTemplate(template: Template, to: string, name: string, extra: Record<string, string> = {}) {
-  if (!mailConfigured()) throw new Error("SMTP non configuré (SMTP_HOST manquant).");
+  if (!mailConfigured()) throw new Error("Configuration de messagerie incomplète.");
   const prenom = name.trim().split(/\s+/)[0] ?? name;
   const { html, subject, text } = await renderEmail(template, { prenom, nom: name, ...extra });
   await getTransport().sendMail({
-    from: process.env.MAIL_FROM ?? "TrouveTaprod <no-reply@localhost>",
+    from: sender,
     to,
     subject,
     html,

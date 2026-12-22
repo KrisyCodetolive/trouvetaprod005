@@ -6,7 +6,9 @@ Le site sert la landing sur `/` et `/arrangeur`. Le back-office privé est sur `
 
 1. Utiliser la racine du dépôt pour le déploiement. Sélectionner `docker-compose.yml`, service `app`, port HTTP interne `80` et contrôle de santé `/health`. Si l’hébergeur demande un Dockerfile, choisir `Dockerfile` et monter un volume persistant sur `/data`.
 2. Pour activer le back-office, définir `BACKOFFICE_PASSWORD` dans les variables d’exécution. Générer un mot de passe unique avec `openssl rand -hex 24`.
-3. Pour les confirmations, renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` avec une adresse d’envoi validée. Utiliser `false` sur le port 587 avec STARTTLS et `true` sur le port 465 avec TLS direct.
+3. Pour Gmail, renseigner uniquement `GMAIL_USER` avec l’adresse complète et `GMAIL_APP_PASSWORD` avec un [mot de passe d’application Google](https://myaccount.google.com/apppasswords) après activation de la validation en deux étapes. Le serveur utilise cette adresse comme expéditeur sur `smtp.gmail.com` (TLS, port 465). Stocker le secret dans les variables d’exécution de l’hébergeur. Toute variable Gmail renseignée donne priorité à Gmail. Si la paire est incomplète, les envois sont suspendus et les réservations sont conservées.
+
+   Pour un autre fournisseur, laisser les deux variables Gmail vides et renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` avec une adresse d’envoi validée. Utiliser `false` sur le port 587 avec STARTTLS et `true` sur le port 465 avec TLS direct.
 4. Activer HTTPS sur le domaine. Avec un seul proxy de confiance qui transmet les en-têtes du client et si le conteneur est accessible uniquement via ce proxy, régler `PROXY_HOPS=1`. Par défaut, les limites de requêtes utilisent l’adresse de la connexion directe. Derrière un proxy non déclaré, les visiteurs se partagent ce quota.
 
 ## Lancement sur un serveur

@@ -5,12 +5,12 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { sendTemplate } from "./src/lib/mail.ts";
+import { mailConfigured, sendTemplate } from "./src/lib/mail.ts";
 import { adminPage, loginPage } from "./views.mjs";
 
 const password = process.env.BACKOFFICE_PASSWORD;
 if (!password?.trim()) console.warn("Back-office fermé. Définir BACKOFFICE_PASSWORD pour l’activer.");
-const smtp = Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
+const smtp = mailConfigured();
 const directory = process.env.DATA_DIR || "./storage";
 mkdirSync(directory, { recursive: true });
 const db = new DatabaseSync(join(directory, "waitlist.sqlite"));

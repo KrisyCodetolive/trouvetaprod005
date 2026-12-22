@@ -24,7 +24,7 @@ export const adminPage = (rows, smtp) => page(`
 <header><h1>Liste d’attente</h1><nav><a href="/backoffice/export">Exporter CSV</a>
 <form method="post" action="/backoffice/logout"><button>Quitter</button></form></nav></header>
 <p><b>${rows.length}</b> inscription(s) · ${rows.filter(r => r.sent_at).length} e-mail(s) de bienvenue envoyés</p>
-${smtp ? "" : "<p>Envoi suspendu. Configure SMTP_HOST et MAIL_FROM pour envoyer les e-mails.</p>"}
+${smtp ? "" : "<p>Envoi suspendu. Configure GMAIL_USER et GMAIL_APP_PASSWORD ou les paramètres SMTP.</p>"}
 ${rows.map(r => `<article>
 <div><strong>${escape(r.name)}</strong><br><a href="mailto:${encodeURIComponent(r.email).replace('%40','@')}">${escape(r.email)}</a></div>
 <div><small>${r.consent_at} UTC</small><br>${r.failed ? "Échec de l’envoi" : r.sent_at ? "Bienvenue envoyé" : "En attente"}</div>
