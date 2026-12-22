@@ -30,3 +30,15 @@ Utiliser Node.js 22.13 ou supérieur. Installer avec `npm ci --include=dev`, com
 - Garder une seule instance et le même volume `inscriptions` à chaque déploiement. Sauvegarder régulièrement le fichier SQLite `/data/waitlist.sqlite` hors du serveur, conteneur arrêté. Ne pas supprimer le volume avec `docker compose down -v`.
 - La liste démarre vide. Les éventuelles inscriptions PostgreSQL de la plateforme restent séparées. Un redémarrage déconnecte les administrateurs.
 - Sans SMTP, le formulaire enregistre les demandes. Après configuration du SMTP, utiliser le back-office pour envoyer les messages en attente ou en échec. Les doublons ne déclenchent pas de nouvel envoi automatique.
+
+## Suivi des confirmations
+
+Dans `/backoffice`, le bouton **Tester la connexion** vérifie la connexion au serveur de messagerie sans envoyer de mail. Si des variables manquent, le bandeau indique leurs noms. Les changements de variables prennent effet au redémarrage du conteneur.
+
+Les indicateurs comptent les inscrits selon le dernier état d’envoi, une seule fois par adresse. **Envoyé** signifie que le serveur SMTP a accepté le message. La date du dernier envoi réussi reste visible même si un renvoi échoue. Les dates sont en UTC.
+
+- **Envoyer** traite une inscription en attente, y compris les inscriptions antérieures à la configuration SMTP.
+- **Réessayer** relance un envoi en échec.
+- **Renvoyer** demande confirmation avant un nouvel envoi à une adresse déjà traitée.
+
+La recherche par nom ou adresse et le filtre par statut s’appliquent au tableau. L’export CSV contient toute la liste.

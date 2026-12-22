@@ -9,9 +9,25 @@ const gmailPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
 const gmail = Boolean(gmailUser || gmailPassword);
 const sender = gmail ? { name: "TrouveTaprod", address: gmailUser ?? "" } : process.env.MAIL_FROM;
 
-export const mailConfigured = () => gmail
-  ? Boolean(gmailUser && gmailPassword)
-  : Boolean(process.env.SMTP_HOST && sender);
+export function mailConfig() {
+  const custom = !gmail && Boolean(process.env.SMTP_HOST || sender || process.env.SMTP_USER || process.env.SMTP_PASS);
+  const missing: string[] = [];
+  if (custom) {
+    if (!process.env.SMTP_HOST?.trim()) missing.push("SMTP_HOST");
+    if (!sender) missing.push("MAIL_FROM");
+    if (process.env.SMTP_USER && !process.env.SMTP_PASS) missing.push("SMTP_PASS");
+    if (!process.env.SMTP_USER && process.env.SMTP_PASS) missing.push("SMTP_USER");
+  } else {
+    if (!gmailUser) missing.push("GMAIL_USER");
+    if (!gmailPassword) missing.push("GMAIL_APP_PASSWORD");
+  }
+  return { provider: custom ? "SMTP" : "Gmail", missing, ready: missing.length === 0 };
+}
+
+export async function verifyMail() {
+  if (!mailConfig().ready) throw new Error("Configuration de messagerie incomplète.");
+  return getTransport().verify();
+}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -51,7 +67,7 @@ function getTransport() {
 
 /** Envoie un mail. Lève une erreur claire si le SMTP n'est pas configuré ou refuse. */
 export async function sendTemplate(template: Template, to: string, name: string, extra: Record<string, string> = {}) {
-  if (!mailConfigured()) throw new Error("Configuration de messagerie incomplète.");
+  if (!mailConfig().ready) throw new Error("Configuration de messagerie incomplète.");
   const prenom = name.trim().split(/\s+/)[0] ?? name;
   const { html, subject, text } = await renderEmail(template, { prenom, nom: name, ...extra });
   await getTransport().sendMail({

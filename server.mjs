@@ -5,12 +5,12 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { mailConfigured, sendTemplate } from "./src/lib/mail.ts";
+import { mailConfig, sendTemplate, verifyMail } from "./src/lib/mail.ts";
 import { adminPage, loginPage } from "./views.mjs";
 
 const password = process.env.BACKOFFICE_PASSWORD;
 if (!password?.trim()) console.warn("Back-office fermé. Définir BACKOFFICE_PASSWORD pour l’activer.");
-const smtp = mailConfigured();
+const smtp = mailConfig();
 const directory = process.env.DATA_DIR || "./storage";
 mkdirSync(directory, { recursive: true });
 const db = new DatabaseSync(join(directory, "waitlist.sqlite"));
@@ -31,14 +31,27 @@ app.get(["/", "/arrangeur"], (_req, res) => res.sendFile("public/index.html", { 
 app.use(express.static(join(import.meta.dirname, "public"), { index: false }));
 app.use(express.json({ limit: "8kb" }), express.urlencoded({ extended: false, limit: "8kb" }));
 
+const sending = new Set();
+function mailFailure(error) {
+  if (error.code === "EAUTH") return "auth";
+  if (["ETIMEDOUT", "ECONNECTION", "ESOCKET", "EDNS"].includes(error.code)) return "network";
+  return "failed";
+}
+
 async function welcome(row) {
-  if (!smtp) return;
+  if (!smtp.ready) return "missing";
+  if (sending.has(row.id)) return "busy";
+  sending.add(row.id);
   try {
     await sendTemplate("bienvenue", row.email, row.name);
     db.prepare("UPDATE reservations SET sent_at=CURRENT_TIMESTAMP, failed=0 WHERE id=?").run(row.id);
-  } catch {
+    return "sent";
+  } catch (error) {
     db.prepare("UPDATE reservations SET failed=1 WHERE id=?").run(row.id);
-    console.error("Échec SMTP pour la réservation", row.id);
+    console.error("Échec SMTP pour la réservation", row.id, error.code);
+    return mailFailure(error);
+  } finally {
+    sending.delete(row.id);
   }
 }
 
@@ -92,11 +105,23 @@ app.post("/backoffice/logout", (req, res) => {
   res.redirect(303, "/backoffice");
 });
 const rows = () => db.prepare("SELECT * FROM reservations ORDER BY id DESC").all();
-app.get("/backoffice", (_req, res) => res.send(adminPage(rows(), smtp)));
+app.get("/backoffice", (req, res) => {
+  const result = req.session.result;
+  if (result) delete req.session.result;
+  res.send(adminPage(rows(), smtp, result, sending));
+});
+app.post("/backoffice/verify", limiter(15), async (req, res) => {
+  try {
+    req.session.result = smtp.ready && await verifyMail() ? "verified" : "missing";
+  } catch (error) {
+    req.session.result = mailFailure(error);
+  }
+  res.redirect(303, "/backoffice");
+});
 app.post("/backoffice/resend/:id", async (req, res) => {
   const row = db.prepare("SELECT * FROM reservations WHERE id=?").get(req.params.id);
   if (!row) return res.sendStatus(404);
-  await welcome(row);
+  req.session.result = await welcome(row);
   res.redirect(303, "/backoffice");
 });
 app.get("/backoffice/export", (_req, res) => {
